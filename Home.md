@@ -2,10 +2,6 @@
 
 This project is a collection of artifacts you can re-use to host one or two [ReactJS](https://reactjs.org/) sites on [the AWS Cloud](https://aws.amazon.com/) using [serverless](https://martinfowler.com/articles/serverless.html) concepts.
 
-# Costs
-
-The examples in this demonstration project should be able to fall within the [AWS Free Tier](https://aws.amazon.com/free/webapps/) serverless hosting model. However, there are no explicit expectation from myself that you will be able to host these examples for free as there are many variables to consider, including your current AWS hosting and changing AWS policies regarding free tier usage to name a couple of examples. However, whatever costs you may incur should be really minimal. To prevent any unexpected costs, you should delete all resources after you have completed the experimentation in your own account.
-
 # What you need to try out the examples
 
 If you would like to deploy these examples yourself, you would need the following:
@@ -20,3 +16,22 @@ If you would like to deploy these examples yourself, you would need the followin
   * [Optional] A decent IDE like [Visual Studio Code](https://code.visualstudio.com/)
 * Prior experience with [ReactJS](https://reactjs.org/) will also go a long way to understand the discussions.
 
+# Costs
+
+The examples in this demonstration project should be able to fall within the [AWS Free Tier](https://aws.amazon.com/free/webapps/) serverless hosting model. However, there are no explicit expectation from myself that you will be able to host these examples for free as there are many variables to consider, including your current AWS hosting and changing AWS policies regarding free tier usage to name a couple of examples. However, whatever costs you may incur should be really minimal. To prevent any unexpected costs, you should delete all resources after you have completed the experimentation in your own account.
+
+# Security
+
+This project and proof of concept is not production ready. Please refer to the following resources to get a better understanding of security on the related tools used in this proof of concept:
+
+* [AWS Security](https://aws.amazon.com/security/) home page
+* [AWS Well-Architected Framework](https://aws.amazon.com/architecture/well-architected/)
+* [Snyk](https://snyk.io/) - If you clone this repository, consider a tool like `Snyk` for free vulnerability scanning of your code
+  * [Snyk 10 React Security Best Practices](https://snyk.io/blog/10-react-security-best-practices/) is another great resource to start to learn more about security and ReactJS
+* Watch out for any security advisories regarding AWS and ReactJS
+
+**_IMPORTANT_**: Use this proof of concept at your own risk. It is supposed to be experimental code. Some elements of the experiment require the resources to be exposed to the Internet. You must understand the risk of this before you continue. It is highly advisable to delete all the created resources as soon as possible after you have done experimenting in order to prevent prolonged exposure to potential attacks on your infrastructure.
+
+# Contributions
+
+If you would like to suggest a change or enhancement, please create a [Pull Request](https://docs.github.com/en/github/collaborating-with-issues-and-pull-requests/about-pull-requests)
