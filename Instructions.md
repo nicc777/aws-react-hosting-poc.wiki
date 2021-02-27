@@ -1,14 +1,57 @@
+**_Table of Contents_**
+
+- [Introduction](#introduction)
+- [Preparations](#preparations)
+  - [Step 1 - Cloning this repository](#step-1---cloning-this-repository)
+  - [Step 2 - Create AWS S3 Infrastructure](#step-2---create-aws-s3-infrastructure)
+    - [Create S3 Artifact Resource](#create-s3-artifact-resource)
+    - [Create the Website S3 Bucket](#create-the-website-s3-bucket)
+    - [Testing](#testing)
+  - [Step 3 - Upload the AWS Lambda Functions to S3](#step-3---upload-the-aws-lambda-functions-to-s3)
+  - [Step 4 - Preparing the CloudFront Distribution Cache and Origin Request Policies](#step-4---preparing-the-cloudfront-distribution-cache-and-origin-request-policies)
+- [Scenario 1 - Single ReactJS Site hosted in the S3 Bucket Root with no helper Lambda@Edge](#scenario-1---single-reactjs-site-hosted-in-the-s3-bucket-root-with-no-helper-lambdaedge)
+  - [Step 1 - Building the ReactJS Site](#step-1---building-the-reactjs-site)
+  - [Step 2 - Uploading the ReactJS site to S3](#step-2---uploading-the-reactjs-site-to-s3)
+  - [Step 3 - Deploying the CloudFront Distribution](#step-3---deploying-the-cloudfront-distribution)
+  - [Step 4 - Testing](#step-4---testing)
+- [Scenario 2 - Single ReactJS Site hosted in the S3 Bucket in dedicated directory and with Lambda@Edge Helper](#scenario-2---single-reactjs-site-hosted-in-the-s3-bucket-in-dedicated-directory-and-with-lambdaedge-helper)
+  - [Step 1 - Building the ReactJS Site](#step-1---building-the-reactjs-site-1)
+  - [Step 2 - Uploading the ReactJS site to S3](#step-2---uploading-the-reactjs-site-to-s3-1)
+  - [Step 3 - Deploying the CloudFront Distribution](#step-3---deploying-the-cloudfront-distribution-1)
+  - [Step 4 - Testing](#step-4---testing-1)
+- [Scenario 3 - 2x Separate ReactJS Sites hosted in the S3 Bucket in dedicated directories and with Lambda@Edge Helper](#scenario-3---2x-separate-reactjs-sites-hosted-in-the-s3-bucket-in-dedicated-directories-and-with-lambdaedge-helper)
+  - [Step 1 - Building the ReactJS Sites](#step-1---building-the-reactjs-sites)
+  - [Step 2 - Uploading the ReactJS sites to S3](#step-2---uploading-the-reactjs-sites-to-s3)
+  - [Step 3 - Deploying the CloudFront Distribution](#step-3---deploying-the-cloudfront-distribution-2)
+  - [Step 4 - Testing](#step-4---testing-2)
+
 # Introduction
 
-These instructions follow a logical sequence which will be perfect for fairly new or inexperienced users. 
+It may be a good idea to start with the [discussion around the implementation](Implementation-Discussion.md) first.
 
-The most important part is that the user have an AWS account and understand some basics principles around [AWS CloudFormation](https://docs.aws.amazon.com/cloudformation/index.html) in order to provision the resources in AWS.
+These instructions should be perfect for fairly new or inexperienced users. However, an AWS account and understanding of some basics principles around [AWS CloudFormation](https://docs.aws.amazon.com/cloudformation/index.html) in order to provision the resources in AWS, will be advisable.
 
 More experienced users may use this simply as a reference.
 
-All command line examples shown were tested on a Linux system.
+All command line examples shown were tested on a Linux system and assumes some basic command line utilities are available. Windows 10 users should consider [Windows Sub System for Linux, or WSL](https://docs.microsoft.com/en-us/windows/wsl/install-win10) and furthermore consider the Ubuntu distribution when given the option to choose.
 
-# Step 1 - Cloning this repository
+You will need to install the AWS Command Line Tools. The instructions for version 2 installation on Linux (used in this guide), [can be found here...](https://docs.aws.amazon.com/cli/latest/userguide/install-cliv2-linux.html)
+
+To test your version run the following command:
+
+```shell
+aws --version
+```
+
+The expected output should be something like this:
+
+```text
+aws-cli/2.1.28 Python/3.8.8 Linux/5.4.0-65-generic exe/x86_64.ubuntu.20 prompt/off
+```
+
+# Preparations
+
+## Step 1 - Cloning this repository
 
 Open a terminal and clone this repo. An example is shown below:
 
@@ -25,9 +68,9 @@ export PROJECT_DIR=$PWD
 
 The environment variable `PROJECT_DIR` will make it easier for the rest of the examples to refer to the project directory.
 
-# Step 2 - Create AWS S3 Infrastructure
+## Step 2 - Create AWS S3 Infrastructure
 
-## Create S3 Artifact Resource
+### Create S3 Artifact Resource
 
 When provisioning Lambda functions, it's best practice to ZIP up your functions with it's resources (if required), and then upload the ZIP file to an S3 bucket from where you can reference the files in other CloudFormation Templates.
 
@@ -109,7 +152,7 @@ The stack would be created succesfully if you see output like this (edit to keep
 }
 ```
 
-## Create the Website S3 Bucket
+### Create the Website S3 Bucket
 
 Similar to the above, the following commands will help you create the Website Bucket:
 
@@ -147,7 +190,7 @@ aws s3 cp other_files/index.html s3://$WEBSITE_BUCKET_ID --profile personal-clou
 aws s3 cp other_files/error.html s3://$WEBSITE_BUCKET_ID --profile personal-cloudformation-admin-user
 ```
 
-## Testing
+### Testing
 
 Construct the default URL and retrieve it via `curl`:
 
@@ -199,7 +242,7 @@ If you want to see the URL to open in a browser, simply run:
 echo https://$WEBSITE_BUCKET_ID.s3.amazonaws.com/index.html
 ```
 
-# Step 3 - Upload the AWS Lambda Functions to S3
+## Step 3 - Upload the AWS Lambda Functions to S3
 
 For the React site to work properly, we need some help from a Lambda function. This is not always required, but it is for this specific implementation.
 
@@ -217,3 +260,159 @@ Optional Reading on Lambda Function Deployment:
 
 * [Deploy Python Lambda functions with .zip file archives](https://docs.aws.amazon.com/lambda/latest/dg/python-package.html)
 
+## Step 4 - Preparing the CloudFront Distribution Cache and Origin Request Policies
+
+In preparation for applying the CloudFront deployment, two additional commands need to be run in order to create a `Cache Policy` and a `Origin Request Policy`. More detailed documentation can be found [on the AWS CloudFront Developer Guide](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/working-with-policies.html)
+
+Run the following command:
+
+```shell
+aws cloudfront create-cache-policy --cli-input-yaml file://$PROJECT_DIR/other_files/rahms-demo-cloudfront-cache-policy.yaml --profile personal-cloudformation-admin-user
+```
+
+The output should look something like this:
+
+```json
+{
+    "Location": "https://cloudfront.amazonaws.com/2020-05-31/cache-policy/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "ETag": "xxxxxxxxxx",
+    "CachePolicy": {
+        "Id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",           <--- YOU NEED TO SAVE THIS NUMBER SOMEWHERE
+        "LastModifiedTime": "xxxx-xx-xxTxx:xx:xx.xxxxxx+00:00",
+        "CachePolicyConfig": {
+            "Comment": "rahms demo cache policy",
+            "Name": "RahmsDemoCachePolicy",
+            "DefaultTTL": 300,
+            "MaxTTL": 300,
+            "MinTTL": 5,
+            "ParametersInCacheKeyAndForwardedToOrigin": {
+                "EnableAcceptEncodingGzip": true,
+                "EnableAcceptEncodingBrotli": false,
+                "HeadersConfig": {
+                    "HeaderBehavior": "none"
+                },
+                "CookiesConfig": {
+                    "CookieBehavior": "all"
+                },
+                "QueryStringsConfig": {
+                    "QueryStringBehavior": "all"
+                }
+            }
+        }
+    }
+}
+```
+
+**_Note_**: Record/save the `Id` value somewhere and run the following command, replacing the x's with the value you recorded:
+
+```shell
+export CACHE_POLICY_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+```
+
+To retrieve the policies and their config afterwards, you can run the following command:
+
+```shell
+aws cloudfront list-cache-policies --profile personal-cloudformation-admin-user
+```
+
+Search for the records `"Type": "custom"`
+
+Next run the following command:
+
+```shell
+aws cloudfront create-origin-request-policy --cli-input-yaml file://$PROJECT_DIR/other_files/rahms-demo-cloudfront-origin-request-policy.yaml --profile personal-cloudformation-admin-user
+```
+
+The output should look something like this:
+
+```json
+{
+    "Location": "https://cloudfront.amazonaws.com/2020-05-31/origin-request-policy/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "ETag": "xxxxxxxxxx",
+    "OriginRequestPolicy": {
+        "Id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",           <--- YOU NEED TO SAVE THIS NUMBER SOMEWHERE
+        "LastModifiedTime": "xxxx-xx-xxTxx:xx:xx.xxxxxx+00:00",
+        "OriginRequestPolicyConfig": {
+            "Comment": "demo origin policy",
+            "Name": "RahmsDemoOriginPolicy",
+            "HeadersConfig": {
+                "HeaderBehavior": "allViewer"
+            },
+            "CookiesConfig": {
+                "CookieBehavior": "all"
+            },
+            "QueryStringsConfig": {
+                "QueryStringBehavior": "all"
+            }
+        }
+    }
+}
+```
+
+**_Note_**: Record/save the `Id` value somewhere and run the following command, replacing the x's with the value you recorded:
+
+```shell
+export ORIGIN_REQUEST_POLICY_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+```
+
+To retrieve the policies and their config afterwards, you can run the following command:
+
+```shell
+aws cloudfront list-origin-request-policies --profile personal-cloudformation-admin-user
+```
+
+Search for the records `"Type": "custom"`
+
+# Scenario 1 - Single ReactJS Site hosted in the S3 Bucket Root with no helper Lambda@Edge
+
+## Step 1 - Building the ReactJS Site
+
+TO DO
+
+## Step 2 - Uploading the ReactJS site to S3
+
+TO DO
+
+## Step 3 - Deploying the CloudFront Distribution
+
+TO DO
+
+## Step 4 - Testing
+
+TO DO
+
+# Scenario 2 - Single ReactJS Site hosted in the S3 Bucket in dedicated directory and with Lambda@Edge Helper
+
+## Step 1 - Building the ReactJS Site
+
+TO DO
+
+## Step 2 - Uploading the ReactJS site to S3
+
+TO DO
+
+## Step 3 - Deploying the CloudFront Distribution
+
+TO DO
+
+## Step 4 - Testing
+
+TO DO
+
+# Scenario 3 - 2x Separate ReactJS Sites hosted in the S3 Bucket in dedicated directories and with Lambda@Edge Helper
+
+## Step 1 - Building the ReactJS Sites
+
+TO DO
+
+## Step 2 - Uploading the ReactJS sites to S3
+
+TO DO
+
+## Step 3 - Deploying the CloudFront Distribution
+
+TO DO
+
+## Step 4 - Testing
+
+TO DO

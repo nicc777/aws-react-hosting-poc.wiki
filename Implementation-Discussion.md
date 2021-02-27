@@ -1,1 +1,2 @@
-# TODO
+# Background to the problem
+
