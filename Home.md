@@ -32,6 +32,8 @@ This project and proof of concept is not production ready. Please refer to the f
 
 **_IMPORTANT_**: Use this proof of concept at your own risk. It is supposed to be experimental code. Some elements of the experiment require the resources to be exposed to the Internet. You must understand the risk of this before you continue. It is highly advisable to delete all the created resources as soon as possible after you have done experimenting in order to prevent prolonged exposure to potential attacks on your infrastructure.
 
+Running the AWS commands require an IAM user with API keys. For this demo, I use a single IAM user called `personal-cloudformation-admin-user`. This user belongs to groups with policies attached to allow it to create all resources. The exact configuration is beyond the scope of this guide, but you could temporarily create a `AdminGroup` group with the `arn:aws:iam::aws:policy/AdministratorAccess` policy attached. If you do this, it is highly recommended that you remove the policy from the group after you are done. 
+
 # Contributions
 
 If you would like to suggest a change or enhancement, please create a [Pull Request](https://docs.github.com/en/github/collaborating-with-issues-and-pull-requests/about-pull-requests)

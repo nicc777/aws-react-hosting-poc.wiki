@@ -1,1 +1,181 @@
-This is work in progress...
+# Introduction
+
+These instructions follow a logical sequence which will be perfect for fairly new or inexperienced users. 
+
+The most important part is that the user have an AWS account and understand some basics principles around [AWS CloudFormation](https://docs.aws.amazon.com/cloudformation/index.html) in order to provision the resources in AWS.
+
+More experienced users may use this simply as a reference.
+
+All command line examples shown were tested on a Linux system.
+
+# Step 1 - Cloning this repository
+
+Open a terminal and clone this repo. An example is shown below:
+
+```shell
+git clone https://github.com/nicc777/aws-react-hosting-poc.git
+```
+
+Make sure you are in the project directory:
+
+```shell
+cd aws-react-hosting-poc
+export PROJECT_DIR=$PWD
+```
+
+The environment variable `PROJECT_DIR` will make it easier for the rest of the examples to refer to the project directory.
+
+# Step 2 - Create AWS S3 Infrastructure
+
+## Create S3 Artifact Resource
+
+When provisioning Lambda functions, it's best practice to ZIP up your functions with it's resources (if required), and then upload the ZIP file to an S3 bucket from where you can reference the files in other CloudFormation Templates.
+
+The S3 bucket must have a world-wide unique name in AWS S3. For this purpose we need to set a parameter for the S3 bucket name. The CloudFormation template will create a bucket name in the format `rahms-demo-<<S3_BUCKET_NAME-environment-variable>>-<<bucket-type>>`.
+
+The example below will use your hostname to determine a part of the bucket name, but you can really use any text value for the `S3_BUCKET_NAME` environment variable.
+
+**_Note_**: The second command is a `zsh` command to convert the name to lower case. Refer to [this resource](https://scriptingosx.com/2019/12/upper-or-lower-casing-strings-in-bash-and-zsh/) for more information. We need to do this as S3 bucket names must be all-lowercase.
+
+```shell
+export S3_BUCKET_NAME=`hostname`
+export S3_BUCKET_NAME=`echo ${S3_BUCKET_NAME:l}`
+```
+
+You can do something similar for the project Tag:
+
+```shell
+export PROJECT_TAG="https://github.com/nicc777/aws-react-hosting-poc"
+```
+
+And finally create the stack:
+
+**_Note_**: The `--profile` parameter refers to an [named profile](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-profiles.html) you created.
+
+```shell
+aws cloudformation create-stack \
+--stack-name RahmsDemoS3ArtifactStack \
+--template-body file://$PROJECT_DIR/aws_cloudformation/rahms-demo-s3-artifacts.json \
+--parameters \
+ParameterKey=BucketNameParam,ParameterValue=$S3_BUCKET_NAME \
+ParameterKey=ProjectTagParam,ParameterValue=$PROJECT_TAG \
+--tags \
+Key=Project,Value=$PROJECT_TAG \
+--profile personal-cloudformation-admin-user
+```
+
+The output from this command should show something like this:
+
+```json
+{
+    "StackId": "arn:aws:cloudformation:us-east-1:xxxxxxxxxx:stack/RahmsDemoS3ArtifactStack/2f352960-77f8-11eb-a1fc-xxxxxxxxxx"
+}
+```
+
+Wait about 2 minutes after which you can cjeck the status with the following command:
+
+```shell
+aws cloudformation describe-stack-events --stack-name RahmsDemoS3ArtifactStack --profile personal-cloudformation-admin-user
+```
+
+The stack would be created succesfully if you see output like this (edit to keep it short):
+
+```json
+{
+    "StackEvents": [
+        {
+            "StackId": "arn:aws:cloudformation:us-east-1:xxxxxxxxxx:stack/RahmsDemoS3ArtifactStack/xxxxxxxxxx",
+            "EventId": "9d3ea5b0-77fa-11eb-9c8f-xxxxxxxxxx",
+            "StackName": "RahmsDemoS3ArtifactStack",
+            "LogicalResourceId": "RahmsDemoS3ArtifactStack",
+            "PhysicalResourceId": "arn:aws:cloudformation:us-east-1:xxxxxxxxxx:stack/RahmsDemoS3ArtifactStack/8c1bbed0-77fa-11eb-8141-xxxxxxxxxx",
+            "ResourceType": "AWS::CloudFormation::Stack",
+            "Timestamp": "2021-02-26T06:19:42.850000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE"
+        },
+        {
+            "StackId": "arn:aws:cloudformation:us-east-1:xxxxxxxxxx:stack/RahmsDemoS3ArtifactStack/8c1bbed0-77fa-11eb-8141-xxxxxxxxxx",
+            "EventId": "S3ArtifactBucket-CREATE_COMPLETE-2021-02-26T06:19:40.733Z",
+            "StackName": "RahmsDemoS3ArtifactStack",
+            "LogicalResourceId": "S3ArtifactBucket",
+            "PhysicalResourceId": "rahms-demo-nicc777-g3-3779-artifacts",
+            "ResourceType": "AWS::S3::Bucket",
+            "Timestamp": "2021-02-26T06:19:40.733000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "ResourceProperties": "{\"BucketName\":\"rahms-demo-nicc777-g3-3779-artifacts\",\"Tags\":[{\"Value\":\"https://github.com/nicc777/aws-react-hosting-poc\",\"Key\":\"Project\"}]}"
+        },
+        ....
+    ]
+}
+```
+
+## Create the Website S3 Bucket
+
+Similar to the above, the following commands will help you create the Website Bucket:
+
+```shell
+aws cloudformation create-stack \
+--stack-name RahmsDemoS3WebsiteStack \
+--template-body file://$PROJECT_DIR/aws_cloudformation/rahms-demo-s3-website.json \
+--parameters \
+ParameterKey=BucketNameParam,ParameterValue=$S3_BUCKET_NAME \
+ParameterKey=ProjectTagParam,ParameterValue=$PROJECT_TAG \
+--tags \
+Key=Project,Value=$PROJECT_TAG \
+--profile personal-cloudformation-admin-user
+```
+Next, the bucket policy needs to be added, but to do this we first need to update the local policy JSON file with the new bucket name.
+
+To do this, you can run the following commands:
+
+```shell
+export WEBSITE_BUCKET_ID=`aws cloudformation describe-stack-resources --stack-name RahmsDemoS3WebsiteStack --profile personal-cloudformation-admin-user | grep PhysicalResourceId | awk -F\" '{print $4}'`
+cp -vf $PROJECT_DIR/s3_website_policy.json /tmp/policy.json
+sed -i "s/__BUCKET_NAME__/$WEBSITE_BUCKET_ID/g" /tmp/policy.json
+```
+
+Next, apply the policy:
+
+```shell
+aws s3api put-bucket-policy --bucket $WEBSITE_BUCKET_ID --policy file:///tmp/policy.json --profile personal-cloudformation-admin-user
+```
+
+Finally copy some interim HTML files as placeholders for now:
+
+```
+aws s3 cp other_files/index.html s3://$WEBSITE_BUCKET_ID --profile personal-cloudformation-admin-user 
+aws s3 cp other_files/error.html s3://$WEBSITE_BUCKET_ID --profile personal-cloudformation-admin-user
+```
+
+## Testing
+
+Construct the default URL and open it in Firefox:
+
+```shell
+firefox https://$WEBSITE_BUCKET_ID.s3.amazonaws.com/index.html
+```
+
+If you want to see the URL to open in another window, simply run:
+
+```shell
+echo https://$WEBSITE_BUCKET_ID.s3.amazonaws.com/index.html
+```
+
+# Step 3 - Deploy the AWS Lambda Functions
+
+For the React site to work properly, we need some help from a Lambda function. This is not always required, but it is for this specific implementation.
+
+The functions will be deployed as `Viewer Request` Handlers. You can refer to the AWS CloudFront Developer Guide for more information on [Lambda@Edge](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/lambda-at-the-edge.html) features and options.
+
+To deploy our Lambda functions later in a CloudFormation script, they must exist as ZIP files in the S3 Artifact bucket we created earlier. Therefore, this step simply copies our ZIP files to the Artifacts Bucket.
+
+```shell
+export ARTIFACT_BUCKET_ID=`aws cloudformation describe-stack-resources --stack-name RahmsDemoS3ArtifactStack --profile personal-cloudformation-admin-user | grep PhysicalResourceId | awk -F\" '{print $4}'`
+aws s3 cp aws_lambda/cloudfront_multisite_react_path_fixer.py.zip s3://$ARTIFACT_BUCKET_ID --profile personal-cloudformation-admin-user 
+aws s3 cp aws_lambda/cloudfront_singlesite_react_path_fixer.py.zip s3://$ARTIFACT_BUCKET_ID --profile personal-cloudformation-admin-user 
+```
+
+Optional Reading on Lambda Function Deployment: 
+
+* [Deploy Python Lambda functions with .zip file archives](https://docs.aws.amazon.com/lambda/latest/dg/python-package.html)
+
