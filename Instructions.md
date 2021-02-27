@@ -149,19 +149,57 @@ aws s3 cp other_files/error.html s3://$WEBSITE_BUCKET_ID --profile personal-clou
 
 ## Testing
 
-Construct the default URL and open it in Firefox:
+Construct the default URL and retrieve it via `curl`:
 
 ```shell
-firefox https://$WEBSITE_BUCKET_ID.s3.amazonaws.com/index.html
+curl -v https://$WEBSITE_BUCKET_ID.s3.amazonaws.com/index.html
 ```
 
-If you want to see the URL to open in another window, simply run:
+The output:
+
+```shell
+*   Trying xx.xx.xx.xx:443...
+* TCP_NODELAY set
+* Connected to rahms-demo-xxxxxxxxxx-website.s3.amazonaws.com (xx.xx.xx.xx) port 443 (#0)
+  .
+  .
+  .
+*  SSL certificate verify ok.
+> GET /index.html HTTP/1.1
+> Host: xxxxxxxxxx.s3.amazonaws.com
+> User-Agent: curl/7.68.0
+> Accept: */*
+> 
+* Mark bundle as not supporting multiuse
+< HTTP/1.1 200 OK
+< x-amz-id-2: xxxxxxxxxx
+< x-amz-request-id: xxxxxxxxxx
+< Date: Sat, 27 Feb 2021 12:46:53 GMT
+< Last-Modified: Sat, xx xxx 20xx xx:xx:xx GMT
+< ETag: "xxxxxxxxxx"
+< Accept-Ranges: bytes
+< Content-Type: text/html
+< Content-Length: 115
+< Server: AmazonS3
+< 
+<htm>
+    <head>
+        <title>It Works</title>
+    </head>
+    <body>
+        <p>It worked</p>
+    </body>
+* Connection #0 to host xxxxxxxxxx.s3.amazonaws.com left intact
+</htm>%                                
+```
+
+If you want to see the URL to open in a browser, simply run:
 
 ```shell
 echo https://$WEBSITE_BUCKET_ID.s3.amazonaws.com/index.html
 ```
 
-# Step 3 - Deploy the AWS Lambda Functions
+# Step 3 - Upload the AWS Lambda Functions to S3
 
 For the React site to work properly, we need some help from a Lambda function. This is not always required, but it is for this specific implementation.
 
