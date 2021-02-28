@@ -347,7 +347,42 @@ export SITE_URL=`aws cloudfront get-distribution --id $CLOUDFRONT_ID --profile p
 
 ## Step 3 - Testing
 
-TO DO
+Basic test:
+
+```
+curl -v https://$SITE_URL
+```
+
+Showing only the relevant lines for a successful deployment:
+
+```shell
+01:  *   Trying xx.xx.xx.xx:443...
+02:  * TCP_NODELAY set
+03:  * Connected to xxxxxxxxxx.cloudfront.net (xx.xx.xx.xx) port 443 (#0)
+04:    .
+05:    .
+06:    .
+07:  > GET / HTTP/2
+08:  > Host: xxxxxxxxxx.cloudfront.net
+09:  > user-agent: curl/7.68.0
+10:  > accept: */*
+11:  > 
+12:  * Connection state changed (MAX_CONCURRENT_STREAMS == 128)!
+13:  < HTTP/2 200 
+14:  < content-type: text/html
+15:  < content-length: 3019
+16:     .
+17:     .
+18:     .
+19:  < 
+20:  <!doctype html><html lang="en"><head>......</script></body></html>%
+```
+
+On line 13, we can see a positive response. The output on line 20 (which has been shortened here), should look exactly like the contents in `$PROJECT_DIR/single_site/build/index.html`.
+
+**_Note_**: Since the output may come back asynchronously, you may see the phrase `* Connection #0 to host xxxxxxxxxx.cloudfront.net left intact` mixed in with the output. This is not strictly part of the HTML - it's just how the shell copes with the output being passed to it.
+
+If you open the URL in a web browser, you should see the web page properly rendered.
 
 # Scenario 2 - Single ReactJS Site hosted in the S3 Bucket in dedicated directory and with Lambda@Edge Helper
 
