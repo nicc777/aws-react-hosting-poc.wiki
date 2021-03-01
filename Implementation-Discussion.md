@@ -99,7 +99,7 @@ Follow these steps for this experiment:
 
 You should now see the our standard error page rendering:
 
-~[Error Screen](https://github.com/nicc777/aws-react-hosting-poc/raw/main/scenario_1_03.png)
+![Error Screen](https://github.com/nicc777/aws-react-hosting-poc/raw/main/scenario_1_03.png)
 
 Why did this happen?
 
