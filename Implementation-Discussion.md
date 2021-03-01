@@ -1,3 +1,15 @@
+**_Table of Contents_**
+
+- [Background to the problem](#background-to-the-problem)
+- [AWS Infrastructure](#aws-infrastructure)
+- [Scenarios Background](#scenarios-background)
+- [Scenario 1 Deep Dive](#scenario-1-deep-dive)
+- [Scenario 2 Deep Dive](#scenario-2-deep-dive)
+- [Scenario 3 Deep Dive](#scenario-3-deep-dive)
+- [Other Interesting Discoveries](#other-interesting-discoveries)
+  - [CloudFront Cache Policy Challenge](#cloudfront-cache-policy-challenge)
+- [References](#references)
+
 # Background to the problem
 
 During experimentation with ReactJS sites on AWS using S3 hosting, I found some challenges when using [react-router](https://reactrouter.com/web/guides/quick-start).
