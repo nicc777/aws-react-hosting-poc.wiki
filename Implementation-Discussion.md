@@ -7,6 +7,7 @@
   - [Site Routing](#site-routing)
   - [ReactJS and React Router](#reactjs-and-react-router)
   - [The challenge](#the-challenge)
+  - [Hacky Solution Available At This Point](#hacky-solution-available-at-this-point)
 - [Scenario 2 Deep Dive](#scenario-2-deep-dive)
 - [Scenario 3 Deep Dive](#scenario-3-deep-dive)
 - [Other Interesting Discoveries](#other-interesting-discoveries)
@@ -106,6 +107,26 @@ Why did this happen?
 This time the browser made an HTTP request to the `/site1/page1` resource and CloudFront forwarded this request to S3, which in turn tried to load the physical object `/site1/page1`. Since this object does not exist on S3, the error configuration kicks in and the `error.html` page is rendered instead.
 
 You can therefore also not bookmark this page, as you will be greeted by the same error in the future when you try to visit this page directly again.
+
+## Hacky Solution Available At This Point
+
+Back to line 94...
+
+In `index.js` we have two helper functions: `validateTarget` and `getFinalTarget`.
+
+Basically what happens is that when a query parameter is passed and where that parameter name is `target`, the code would attempt to internally route to it.
+
+Therefore, if you update the URL to go to the following resource, it should work: `/index.html?target=/site1/page1`.
+
+Basically what happens is:
+
+1. The `index.html` page loads
+2. The browser loads the JavaScript (the ReactJS site)
+3. The JavaScript executes
+4. By the time the code in line 94 is reached, the query string is interpreted and validated
+    1. A valid target would then cause the Router to route to that resource - in this case, the `Page1` component is rendered, as defined in `site1page1.js`.
+
+So, if you update/edit the bookmark, that will now work properly as well.
 
 # Scenario 2 Deep Dive
 
