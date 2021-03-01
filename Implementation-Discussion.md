@@ -42,7 +42,7 @@ There are three scenarios I use to explore the problem and possible solutions. T
 | 2        | Simple solution to work around the challenge, using a Lambda@Edge helper function with some logic in the ReactJS app as well |
 | 3        | A more complex scenario where we have 2 ReactJS sites hosted in the same S3 bucket, each in a different directory            |
 
-Please refer to the [instructions](Instructions.md) page for guidance as to how to implement the changes required to reproduce these scenarios in your own environment.
+Please refer to the [instructions](Instructions) page for guidance as to how to implement the changes required to reproduce these scenarios in your own environment.
 
 # Scenario 1 Deep Dive
 

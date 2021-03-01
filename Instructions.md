@@ -26,7 +26,7 @@
 
 # Introduction
 
-It may be a good idea to start with the [discussion around the implementation](Implementation-Discussion.md) first.
+It may be a good idea to start with the [discussion around the implementation](Implementation-Discussion) first.
 
 These instructions should be perfect for fairly new or inexperienced users. However, an AWS account and understanding of some basics principles around [AWS CloudFormation](https://docs.aws.amazon.com/cloudformation/index.html) in order to provision the resources in AWS, will be advisable.
 
