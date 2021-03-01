@@ -48,7 +48,7 @@ TO DO
 
 ## CloudFront Cache Policy Challenge
 
-CloudFront Cache Policies can be configured to forward certain or headers to the origin. In CloudFormation, this behavior is configured by [AWS::CloudFront::CachePolicy ParametersInCacheKeyAndForwardedToOrigin](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-properties-cloudfront-cachepolicy-parametersincachekeyandforwardedtoorigin.html).
+CloudFront Cache Policies can be configured to forward certain or all or no headers to the origin. In CloudFormation, this behavior is configured by [AWS::CloudFront::CachePolicy ParametersInCacheKeyAndForwardedToOrigin](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-properties-cloudfront-cachepolicy-parametersincachekeyandforwardedtoorigin.html).
 
 In the case of `All` headers being forwarded, this would include the `Host` header. Somewhere in the dark internals of AWS, CLoudFront uses the `Host` header to hold the S3 bucket URL when referring to the origin. This makes sense, as the CloudFront service is basically a proxy. 
 
