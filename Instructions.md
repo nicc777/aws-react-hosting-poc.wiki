@@ -882,8 +882,8 @@ export SITE_URL=`aws cloudfront get-distribution --id $CLOUDFRONT_ID --profile p
 
 You can repeat the following two tests from the earlier scenario, which should still work perfectly:
 
-[Test 1 - Request to domain (expect redirect)](#test-1---request-to-domain-expect-redirect)
-[Test 2 - Request to the Redirect URL from test 1 (expect passthrough)](#test-2---request-to-the-redirect-url-from-test-1-expect-passthrough)
+* [Test 1 - Request to domain (expect redirect)](#test-1---request-to-domain-expect-redirect)
+* [Test 2 - Request to the Redirect URL from test 1 (expect passthrough)](#test-2---request-to-the-redirect-url-from-test-1-expect-passthrough)
 
 #### Test 3 - Request to domain and site2 (expect redirect to site 2 home)
 
@@ -897,8 +897,8 @@ TO DO
 
 You can repeat the following two tests from the earlier scenario, which should still work perfectly:
 
-[Test 1 - Request to domain (expect redirect)](#test-1---request-to-domain-expect-redirect-1)
-[Test 2 - Request to the Redirect URL from test 1 (expect passthrough)](#test-2---request-to-the-redirect-url-from-test-1-expect-passthrough-1)
+* [Test 1 - Request to domain (expect redirect)](#test-1---request-to-domain-expect-redirect-1)
+* [Test 2 - Request to the Redirect URL from test 1 (expect passthrough)](#test-2---request-to-the-redirect-url-from-test-1-expect-passthrough-1)
 
 #### Test 3 - Request to domain and site2 (expect redirect to site 2 home)
 
