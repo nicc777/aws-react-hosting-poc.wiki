@@ -887,11 +887,99 @@ You can repeat the following two tests from the earlier scenario, which should s
 
 #### Test 3 - Request to domain and site2 (expect redirect to site 2 home)
 
-TO DO
+Input for this test is in the file `$PROJECT_DIR/other_files/lambda_test_multi_site_simple_site2.json`.
+
+Run the test using the following command:
+
+```shell
+aws lambda invoke \
+--cli-binary-format raw-in-base64-out \
+--function-name $LAMBDA_FUNCTION_NAME \
+--payload file://$PROJECT_DIR/other_files/lambda_test_multi_site_simple_site2.json \
+--profile personal-cloudformation-admin-user \
+/tmp/response.json
+```
+
+The output you expect on the CLI should be:
+
+```json
+{
+    "StatusCode": 200,
+    "ExecutedVersion": "$LATEST"
+}
+```
+
+The contents of the output file `/tmp/response.json` should be:
+
+```json
+{
+    "status": "302", 
+    "statusDescription": "Found", 
+    "headers": {
+        "location": [
+            {
+                "key": "Location", 
+                "value": "https://__DIST_ID__.cloudfront.net/site2/index.html?target=/site2"
+            }
+        ]
+    }
+}
+```
 
 #### Test 4 - Request to the Redirect URL from test 3 (expect passthrough)
 
-TO DO
+Input for this test is in the file `$PROJECT_DIR/other_files/lambda_test_multi_site_site2_home.json`.
+
+Run the test using the following command:
+
+```shell
+aws lambda invoke \
+--cli-binary-format raw-in-base64-out \
+--function-name $LAMBDA_FUNCTION_NAME \
+--payload file://$PROJECT_DIR/other_files/lambda_test_multi_site_site2_home.json \
+--profile personal-cloudformation-admin-user \
+/tmp/response.json
+```
+
+The output you expect on the CLI should be:
+
+```json
+{
+    "StatusCode": 200,
+    "ExecutedVersion": "$LATEST"
+}
+```
+
+The contents of the output file `/tmp/response.json` should be:
+
+```json
+{
+    "clientIp": "xxx.xxx.xxx.xxx", 
+    "headers": {
+        "host": [
+            {
+                "key": "Host", 
+                "value": "__DIST_ID__.cloudfront.net"
+            }
+        ], 
+        "user-agent": [
+            {
+                "key": "User-Agent", 
+                "value": "curl/7.66.0"
+            }
+        ], 
+        "accept": [
+            {
+                "key": "accept", 
+                "value": "*/*"
+            }
+        ]
+    }, 
+    "method": "GET", 
+    "querystring": "target=/site2", 
+    "uri": "/site2/index.html"
+}
+```
 
 ### CloudFront Testing
 
@@ -902,11 +990,66 @@ You can repeat the following two tests from the earlier scenario, which should s
 
 #### Test 3 - Request to domain and site2 (expect redirect to site 2 home)
 
-TO DO
+Run the following command:
+
+```shell
+curl -v https://$SITE_URL/site2
+```
+
+The expected output (trimmed) is below. Look for the redirect:
+
+```shell
+*   Trying xxx.xxx.xxx.xxx:443...
+    .
+    .
+    .
+> GET /site2 HTTP/2
+> Host: xxxxxxxxxx.cloudfront.net
+> user-agent: curl/7.68.0
+> accept: */*
+> 
+* Connection state changed (MAX_CONCURRENT_STREAMS == 128)!
+< HTTP/2 302 
+< content-length: 0
+< location: https://xxxxxxxxxx.cloudfront.net/site2/index.html?target=/site2
+    .
+    .
+    .
+* Connection #0 to host d2v9vqx4c8dc8x.cloudfront.net left intact
+```
+
+Take note of the `location` value for using it in Test 2
 
 #### Test 4 - Request to the Redirect URL from test 3 (expect passthrough)
 
-TO DO
+Run the following command:
+
+```shell
+curl -v https://$SITE_URL/site2/index.html?target=/site2
+```
+
+The expected output (trimmed) is below. Look for the redirect:
+
+```shell
+*   Trying xxx.xxx.xxx.xxx:443...
+    .
+    .
+    .
+> GET /site2/index.html?target=/site2 HTTP/2
+> Host: d2v9vqx4c8dc8x.cloudfront.net
+> user-agent: curl/7.68.0
+> accept: */*
+> 
+* Connection state changed (MAX_CONCURRENT_STREAMS == 128)!
+< HTTP/2 200 
+< content-type: text/html
+< content-length: 3019
+    .
+    .
+    .
+< 
+<!doctype html><html lang="en">....></html>
+```
 
 # Cleanup Post Testing
 

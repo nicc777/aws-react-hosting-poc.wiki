@@ -12,6 +12,7 @@
   - [Browser Testing](#browser-testing)
   - [Concluding Remarks](#concluding-remarks)
 - [Scenario 3 Deep Dive](#scenario-3-deep-dive)
+- [Further Possibilities and Ideas](#further-possibilities-and-ideas)
 - [Other Interesting Discoveries](#other-interesting-discoveries)
   - [CloudFront Cache Policy Challenge](#cloudfront-cache-policy-challenge)
   - [React Bundle Size Challenges and Code Splitting](#react-bundle-size-challenges-and-code-splitting)
@@ -182,7 +183,31 @@ Out of interest, although we still have an `index.html` and `error.html` in the 
 
 # Scenario 3 Deep Dive
 
-TO DO
+By now the testing should be obvious. However, this scenario is slightly different in that the two different sites also link to one another. The differ only slightly, for easier testing, as can be seen by the home pages:
+
+![home page](https://github.com/nicc777/aws-react-hosting-poc/raw/main/scenario_3_01.png)
+
+Each site has it's own page (or more accurately, component) called `Page1` which is rendered from within each ReactJS application:
+
+![home page](https://github.com/nicc777/aws-react-hosting-poc/raw/main/scenario_3_02.png)
+
+And then, from each page, you can easily navigate to the other site's `Page1` component:
+
+![home page](https://github.com/nicc777/aws-react-hosting-poc/raw/main/scenario_3_03.png)
+
+And finally from there back to the other site's home page again:
+
+![home page](https://github.com/nicc777/aws-react-hosting-poc/raw/main/scenario_3_04.png)
+
+The mechanism for achieving this was already fully explained in [Scenario 2](#scenario-2-deep-dive).
+
+The only update to the Lambda@Edge function was to add site 2 to the `sites` config.
+
+# Further Possibilities and Ideas
+
+I have already mentioned the possibility of using this technique in a canary testing scenario.
+
+Another scenario may be a landing site and a "members" site. In this case, the Lambda@Edge function can be further adapted to validate a JWT required for the members site. Of course any API calls the member site does to the backend (like a REST AWS API Gateway), would still need to be validated and authorized through a JWT.
 
 # Other Interesting Discoveries
 
@@ -214,4 +239,10 @@ The solution to this is something known as [code splitting](https://reactjs.org/
 
 # References
 
-TO DO
+There are already a number of references mentioned in the Wiki. This space I will reserve for any additional resources shared be readers of the wiki.
+
+In order to suggest a resources, please open a [GitHub Issue](https://github.com/nicc777/aws-react-hosting-poc/issues) and I will consider it based on how relevant it is to the subject of this project.
+
+Current references:
+
+* None
