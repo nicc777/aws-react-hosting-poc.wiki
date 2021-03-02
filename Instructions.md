@@ -15,13 +15,19 @@
   - [Step 3 - Testing](#step-3---testing)
 - [Scenario 2 - Single ReactJS Site hosted in the S3 Bucket in dedicated directory and with Lambda@Edge Helper](#scenario-2---single-reactjs-site-hosted-in-the-s3-bucket-in-dedicated-directory-and-with-lambdaedge-helper)
   - [Step 1 - Uploading the ReactJS site to S3](#step-1---uploading-the-reactjs-site-to-s3-1)
-  - [Step 2 - Deploying the CloudFront Distribution](#step-2---deploying-the-cloudfront-distribution-1)
-  - [Step 3 - Testing](#step-3---testing-1)
+  - [Step 2 - Deploying the Lambda Function](#step-2---deploying-the-lambda-function)
+  - [Step 3 - Updating the CloudFront Distribution](#step-3---updating-the-cloudfront-distribution)
   - [Step 4 - Testing](#step-4---testing)
+    - [AWS Lambda Function Testing](#aws-lambda-function-testing)
+      - [Test 1 - Request to domain (expect redirect)](#test-1---request-to-domain-expect-redirect)
+      - [Test 2 - Request to the Redirect URL from test 1 (expect passthrough)](#test-2---request-to-the-redirect-url-from-test-1-expect-passthrough)
+    - [CloudFront Testing](#cloudfront-testing)
+      - [Test 1 - Request to domain (expect redirect)](#test-1---request-to-domain-expect-redirect-1)
+      - [Test 2 - Request to the Redirect URL from test 1 (expect passthrough)](#test-2---request-to-the-redirect-url-from-test-1-expect-passthrough-1)
 - [Scenario 3 - 2x Separate ReactJS Sites hosted in the S3 Bucket in dedicated directories and with Lambda@Edge Helper](#scenario-3---2x-separate-reactjs-sites-hosted-in-the-s3-bucket-in-dedicated-directories-and-with-lambdaedge-helper)
   - [Step 1 - Uploading the ReactJS site to S3](#step-1---uploading-the-reactjs-site-to-s3-2)
-  - [Step 2 - Deploying the CloudFront Distribution](#step-2---deploying-the-cloudfront-distribution-2)
-  - [Step 3 - Testing](#step-3---testing-2)
+  - [Step 2 - Deploying the CloudFront Distribution](#step-2---deploying-the-cloudfront-distribution-1)
+  - [Step 3 - Testing](#step-3---testing-1)
 - [Cleanup Post Testing](#cleanup-post-testing)
 
 # Introduction
@@ -132,7 +138,7 @@ The stack would be created succesfully if you see output like this (edit to keep
             "LogicalResourceId": "RahmsDemoS3ArtifactStack",
             "PhysicalResourceId": "arn:aws:cloudformation:us-east-1:xxxxxxxxxx:stack/RahmsDemoS3ArtifactStack/8c1bbed0-77fa-11eb-8141-xxxxxxxxxx",
             "ResourceType": "AWS::CloudFormation::Stack",
-            "Timestamp": "2021-02-26T06:19:42.850000+00:00",
+            "Timestamp": "xxxx-xx-xxTxx:xx:xx.xxxxxx+00:00",
             "ResourceStatus": "CREATE_COMPLETE"
         },
         {
@@ -142,7 +148,7 @@ The stack would be created succesfully if you see output like this (edit to keep
             "LogicalResourceId": "S3ArtifactBucket",
             "PhysicalResourceId": "rahms-demo-nicc777-g3-3779-artifacts",
             "ResourceType": "AWS::S3::Bucket",
-            "Timestamp": "2021-02-26T06:19:40.733000+00:00",
+            "Timestamp": "xxxx-xx-xxTxx:xx:xx.xxxxxx+00:00",
             "ResourceStatus": "CREATE_COMPLETE",
             "ResourceProperties": "{\"BucketName\":\"rahms-demo-nicc777-g3-3779-artifacts\",\"Tags\":[{\"Value\":\"https://github.com/nicc777/aws-react-hosting-poc\",\"Key\":\"Project\"}]}"
         },
@@ -185,8 +191,8 @@ aws s3api put-bucket-policy --bucket $WEBSITE_BUCKET_ID --policy file:///tmp/pol
 Finally copy some interim HTML files as placeholders for now:
 
 ```
-aws s3 cp other_files/index.html s3://$WEBSITE_BUCKET_ID --profile personal-cloudformation-admin-user 
-aws s3 cp other_files/error.html s3://$WEBSITE_BUCKET_ID --profile personal-cloudformation-admin-user
+aws s3 cp $PROJECT_DIR/other_files/index.html s3://$WEBSITE_BUCKET_ID --profile personal-cloudformation-admin-user 
+aws s3 cp $PROJECT_DIR/other_files/error.html s3://$WEBSITE_BUCKET_ID --profile personal-cloudformation-admin-user
 ```
 
 ### Testing
@@ -224,7 +230,7 @@ The output:
 < Content-Length: 115
 < Server: AmazonS3
 < 
-<htm>
+<html>
     <head>
         <title>It Works</title>
     </head>
@@ -232,7 +238,7 @@ The output:
         <p>It worked</p>
     </body>
 * Connection #0 to host xxxxxxxxxx.s3.amazonaws.com left intact
-</htm>%                                
+</html>%                                
 ```
 
 If you want to see the URL to open in a browser, simply run:
@@ -388,19 +394,338 @@ If you open the URL in a web browser, you should see the web page properly rende
 
 ## Step 1 - Uploading the ReactJS site to S3
 
-TO DO
+For this scenario, we are going to build on the previous scenario, but it does require a slight change to our S3 site deployment. The following commands will accomplish the change:
 
-## Step 2 - Deploying the CloudFront Distribution
+```shell
+aws s3 rm s3://$WEBSITE_BUCKET_ID --recursive --profile personal-cloudformation-admin-user 
+aws s3 cp $PROJECT_DIR/other_files/index.html s3://$WEBSITE_BUCKET_ID --profile personal-cloudformation-admin-user 
+aws s3 cp $PROJECT_DIR/other_files/error.html s3://$WEBSITE_BUCKET_ID --profile personal-cloudformation-admin-user
+aws s3 cp $PROJECT_DIR/other_files/index.html s3://$WEBSITE_BUCKET_ID/site1/index.html --profile personal-cloudformation-admin-user 
+aws s3 cp $PROJECT_DIR/other_files/error.html s3://$WEBSITE_BUCKET_ID/site1/error.html --profile personal-cloudformation-admin-user
+aws s3 ls s3://$WEBSITE_BUCKET_ID/ --recursive --profile personal-cloudformation-admin-user
+```
 
-TO DO
+The output from the last command should be something like the following:
 
-## Step 3 - Testing
+```shell
+xxxx-xx-xx xx:xx:xx        128 error.html
+xxxx-xx-xx xx:xx:xx        115 index.html
+xxxx-xx-xx xx:xx:xx        128 site1/error.html
+xxxx-xx-xx xx:xx:xx        115 site1/index.html
+```
 
-TO DO
+And now we re-upload the previous site to the `/site1` sub-directory:
+
+```shell
+aws s3 cp $PROJECT_DIR/single_site/build/ s3://$WEBSITE_BUCKET_ID/site1/ --recursive --include "*" --profile personal-cloudformation-admin-user
+```
+
+And a quick check should reveal the following (showing commands and output mixed, using `$` as the prompt character):
+
+```shell
+$ curl https://$SITE_URL
+<html>
+    <head>
+        <title>It Works</title>
+    </head>
+    <body>
+        <p>It worked</p>
+    </body>
+</html>%                                                                                                                                                                                                                                                                                                                       
+$ curl https://$SITE_URL/site1/
+<html>
+    <head>
+        <title>It Doesn't Work</title>
+    </head>
+    <body>
+        <p>It doesn't work</p>
+    </body>
+</html>%                                                                                         
+
+$ curl https://$SITE_URL/site1/index.html
+<!doctype html><html lang="en">......></html>%
+```
+
+## Step 2 - Deploying the Lambda Function
+
+To deploy the Lambda function, run the following command:
+
+```shell
+aws cloudformation create-stack \
+--stack-name RahmsDemoLambdaStack \
+--template-body file://$PROJECT_DIR/aws_cloudformation/rahms-demo-single-site-lambda-function.json \
+--parameters \
+ParameterKey=SourceBucketNameParam,ParameterValue=$S3_BUCKET_NAME \
+ParameterKey=ProjectTagParam,ParameterValue=$PROJECT_TAG \
+--tags \
+Key=Project,Value=$PROJECT_TAG \
+--capabilities CAPABILITY_NAMED_IAM \
+--profile personal-cloudformation-admin-user
+```
+
+Wait about 2 minutes (5 to be on the safe side), and then list your resources to check if they have all been created:
+
+```shell
+aws cloudformation describe-stack-resources --stack-name RahmsDemoLambdaStack --profile personal-cloudformation-admin-user
+```
+
+The output will look something like this:
+
+```json
+{
+    "StackResources": [
+        {
+            "StackName": "RahmsDemoLambdaStack",
+            "StackId": "arn:aws:cloudformation:us-east-1:xxxxxxxxxx:stack/RahmsDemoLambdaStack/5bbab2d0-7a95-11eb-8575-xxxxxxxxxx",
+            "LogicalResourceId": "RahmsDemoLambdaFunction",
+            "PhysicalResourceId": "RahmsDemoLambdaStack-RahmsDemoLambdaFunction-xxxxxxxxxx",
+            "ResourceType": "AWS::Lambda::Function",
+            "Timestamp": "xxxx-xx-xxTxx:xx:xx.xxxxxx+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "RahmsDemoLambdaStack",
+            "StackId": "arn:aws:cloudformation:us-east-1:xxxxxxxxxx:stack/RahmsDemoLambdaStack/5bbab2d0-7a95-11eb-8575-xxxxxxxxxx",
+            "LogicalResourceId": "RahmsDemoLambdaFunctionVersion",
+            "PhysicalResourceId": "arn:aws:lambda:us-east-1:xxxxxxxxxx:function:RahmsDemoLambdaStack-RahmsDemoLambdaFunction-xxxxxxxxxx:1",
+            "ResourceType": "AWS::Lambda::Version",
+            "Timestamp": "xxxx-xx-xxTxx:xx:xx.xxxxxx+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "RahmsDemoLambdaStack",
+            "StackId": "arn:aws:cloudformation:us-east-1:xxxxxxxxxx:stack/RahmsDemoLambdaStack/5bbab2d0-7a95-11eb-8575-xxxxxxxxxx",
+            "LogicalResourceId": "RahmsDemoLambdaRole",
+            "PhysicalResourceId": "role-lambda-rahms-demo-01",
+            "ResourceType": "AWS::IAM::Role",
+            "Timestamp": "xxxx-xx-xxTxx:xx:xx.xxxxxx+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        }
+    ]
+}
+```
+
+Save the deployed version in an environment variable:
+
+```shell
+export LAMBDA_AT_EDGE_ARN=`aws cloudformation describe-stack-resources --stack-name RahmsDemoLambdaStack --profile personal-cloudformation-admin-user | grep 'arn:aws:lambda:' | awk -F\" '{print $4 }'`
+```
+
+For testing, we also need the Lambda function name:
+
+```shell
+export LAMBDA_FUNCTION_NAME=`aws cloudformation describe-stack-resources --stack-name RahmsDemoLambdaStack --profile personal-cloudformation-admin-user | grep PhysicalResourceId | grep RahmsDemoLambdaStack-RahmsDemoLambdaFunction | grep -v "arn:aws:lambda" | awk -F\" '{print $4 }'`
+```
+
+## Step 3 - Updating the CloudFront Distribution
+
+First, we are going to delete our old stack. This may take some time as AWS has to remove all the deployments from all edge regions - and there are a lot.
+
+Run the following command:
+
+```shell
+aws cloudformation delete-stack --stack-name RahmsDemoCloudFrontStack --profile personal-cloudformation-admin-user
+```
+
+**_Note_**: The delete actions of a CloudFront distribution can typically take anything from 2 to 15 minutes. For this particular stack it should take less than 5 minutes since we don't yet have Lambda@Edge deployed.
+
+And now we can deploy our new stack with the Lambda function:
+
+```shell
+aws cloudformation create-stack \
+--stack-name RahmsDemoCloudFrontStack \
+--template-body file://$PROJECT_DIR/aws_cloudformation/rahms-demo-single-site.json \
+--tags \
+Key=Project,Value=$PROJECT_TAG \
+--profile personal-cloudformation-admin-user
+```
+
+**_Important_**: You could in practice also created a change-set and just use the new CLoudFormation template. However, I opted to keep things clean. If you prefer working with change-sets, it should be perfectly fine.
+
+In this case, we also need to update some old environment variables:
+
+```shell
+export CLOUDFRONT_ID=`aws cloudformation describe-stack-resource --stack-name RahmsDemoCloudFrontStack --logical-resource-id RahmsDemoCloudFrontDistribution --profile personal-cloudformation-admin-user | grep PhysicalResourceId | awk -F\" '{print $4 }'`
+export SITE_URL=`aws cloudfront get-distribution --id $CLOUDFRONT_ID --profile personal-cloudformation-admin-user | grep DomainName | grep "cloudfront.net" | awk -F\" '{print $4 }'`
+```
 
 ## Step 4 - Testing
 
-TO DO
+### AWS Lambda Function Testing
+
+The Lambda function can be independently tested. Because this is a Lambda@Edge deployment deployed for `viewer request` parsing, it will expect the [viewer request data structure](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/lambda-event-structure.html#example-viewer-request) as input.
+
+The response must therefore be in a [viewer response data structure](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/lambda-event-structure.html#lambda-event-structure-response-viewer) format.
+
+#### Test 1 - Request to domain (expect redirect)
+
+Input for this test is in the file `$PROJECT_DIR/other_files/lambda_test_single_site_simple.json`.
+
+Run the test using the following command:
+
+```shell
+aws lambda invoke \
+--cli-binary-format raw-in-base64-out \
+--function-name $LAMBDA_FUNCTION_NAME \
+--payload file://$PROJECT_DIR/other_files/lambda_test_single_site_simple.json \
+--profile personal-cloudformation-admin-user \
+/tmp/response.json
+```
+
+The output you expect on the CLI should be:
+
+```json
+{
+    "StatusCode": 200,
+    "ExecutedVersion": "$LATEST"
+}
+```
+
+The contents of the output file `/tmp/response.json` should be:
+
+```json
+{
+    "status": "302", 
+    "statusDescription": "Found", 
+    "headers": {
+        "location": [
+            {
+                "key": "Location", 
+                "value": "https://__DIST_ID__.cloudfront.net/site1/index.html?target=/"
+            }
+        ]
+    }
+}
+```
+
+#### Test 2 - Request to the Redirect URL from test 1 (expect passthrough)
+
+Input for this test is in the file `$PROJECT_DIR/other_files/lambda_test_single_site_site1_home.json`.
+
+Run the test using the following command:
+
+```shell
+aws lambda invoke \
+--cli-binary-format raw-in-base64-out \
+--function-name $LAMBDA_FUNCTION_NAME \
+--payload file://$PROJECT_DIR/other_files/lambda_test_single_site_site1_home.json \
+--profile personal-cloudformation-admin-user \
+/tmp/response.json
+```
+
+The output you expect on the CLI should be:
+
+```json
+{
+    "StatusCode": 200,
+    "ExecutedVersion": "$LATEST"
+}
+```
+
+The contents of the output file `/tmp/response.json` should be:
+
+```json
+{
+    "clientIp": "xxx.xxx.xxx.xxx", 
+    "headers": {
+        "host": [
+            {
+                "key": "Host", 
+                "value": "__DIST_ID__.cloudfront.net"
+            }
+        ], 
+        "user-agent": [
+            {
+                "key": "User-Agent", 
+                "value": "curl/7.66.0"
+            }
+        ], 
+        "accept": [
+            {
+                "key": "accept", 
+                "value": "*/*"
+            }
+        ]
+    }, 
+    "method": "GET", 
+    "querystring": "target=/", 
+    "uri": "/site1/index.html"
+}
+```
+
+### CloudFront Testing
+
+#### Test 1 - Request to domain (expect redirect)
+
+Run the following command:
+
+```shell
+curl -v https://$SITE_URL
+```
+
+The expected output (trimmed) is below. Look for the redirect:
+
+```shell
+*   Trying xxx.xxx.xxx.xxx:443...
+   .
+   .
+   .
+> GET / HTTP/2
+> Host: xxxxxxxxxx.cloudfront.net
+> user-agent: curl/7.68.0
+> accept: */*
+> 
+* Connection state changed (MAX_CONCURRENT_STREAMS == 128)!
+< HTTP/2 302 
+< content-length: 0
+< location: https://xxxxxxxxxx.cloudfront.net/site1/index.html?target=/
+   .
+   .
+   .
+* Connection #0 to host d22qumql9loyhe.cloudfront.net left intact
+```
+
+Take note of the `location` value for using it in Test 2
+
+#### Test 2 - Request to the Redirect URL from test 1 (expect passthrough)
+
+Run the following command:
+
+```shell
+curl -v https://$SITE_URL/site1/index.html?target=/
+```
+
+The expected output (trimmed) is below. Look for the redirect:
+
+```shell
+*   Trying xxx.xxx.xxx.xxx:443...
+   .
+   .
+   .
+> GET /site1/index.html?target=/ HTTP/2
+> Host: d22qumql9loyhe.cloudfront.net
+> user-agent: curl/7.68.0
+> accept: */*
+> 
+* Connection state changed (MAX_CONCURRENT_STREAMS == 128)!
+< HTTP/2 200 
+< content-type: text/html
+< content-length: 3019
+   .
+   .
+   .
+< 
+<!doctype html><html lang="en">...></html>
+```
 
 # Scenario 3 - 2x Separate ReactJS Sites hosted in the S3 Bucket in dedicated directories and with Lambda@Edge Helper
 
