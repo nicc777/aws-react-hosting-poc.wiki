@@ -29,6 +29,12 @@
   - [Step 2 - Deploying the Lambda Function](#step-2---deploying-the-lambda-function-1)
   - [Step 3 - Updating the CloudFront Distribution](#step-3---updating-the-cloudfront-distribution-1)
   - [Step 4 - Testing](#step-4---testing-1)
+    - [AWS Lambda Function Testing](#aws-lambda-function-testing-1)
+      - [Test 3 - Request to domain and site2 (expect redirect to site 2 home)](#test-3---request-to-domain-and-site2-expect-redirect-to-site-2-home)
+      - [Test 4 - Request to the Redirect URL from test 3 (expect passthrough)](#test-4---request-to-the-redirect-url-from-test-3-expect-passthrough)
+    - [CloudFront Testing](#cloudfront-testing-1)
+      - [Test 3 - Request to domain and site2 (expect redirect to site 2 home)](#test-3---request-to-domain-and-site2-expect-redirect-to-site-2-home-1)
+      - [Test 4 - Request to the Redirect URL from test 3 (expect passthrough)](#test-4---request-to-the-redirect-url-from-test-3-expect-passthrough-1)
 - [Cleanup Post Testing](#cleanup-post-testing)
 
 # Introduction
@@ -713,7 +719,7 @@ The expected output (trimmed) is below. Look for the redirect:
    .
    .
 > GET /site1/index.html?target=/ HTTP/2
-> Host: d22qumql9loyhe.cloudfront.net
+> Host: xxxxxxxxxx.cloudfront.net
 > user-agent: curl/7.68.0
 > accept: */*
 > 
@@ -871,6 +877,34 @@ export SITE_URL=`aws cloudfront get-distribution --id $CLOUDFRONT_ID --profile p
 ```
 
 ## Step 4 - Testing
+
+### AWS Lambda Function Testing
+
+You can repeat the following two tests from the earlier scenario, which should still work perfectly:
+
+[Test 1 - Request to domain (expect redirect)](#test-1---request-to-domain-expect-redirect)
+[Test 2 - Request to the Redirect URL from test 1 (expect passthrough)](#test-2---request-to-the-redirect-url-from-test-1-expect-passthrough)
+
+#### Test 3 - Request to domain and site2 (expect redirect to site 2 home)
+
+TO DO
+
+#### Test 4 - Request to the Redirect URL from test 3 (expect passthrough)
+
+TO DO
+
+### CloudFront Testing
+
+You can repeat the following two tests from the earlier scenario, which should still work perfectly:
+
+[Test 1 - Request to domain (expect redirect)](#test-1---request-to-domain-expect-redirect-1)
+[Test 2 - Request to the Redirect URL from test 1 (expect passthrough)](#test-2---request-to-the-redirect-url-from-test-1-expect-passthrough-1)
+
+#### Test 3 - Request to domain and site2 (expect redirect to site 2 home)
+
+TO DO
+
+#### Test 4 - Request to the Redirect URL from test 3 (expect passthrough)
 
 TO DO
 
