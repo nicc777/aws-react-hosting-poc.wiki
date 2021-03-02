@@ -26,8 +26,9 @@
       - [Test 2 - Request to the Redirect URL from test 1 (expect passthrough)](#test-2---request-to-the-redirect-url-from-test-1-expect-passthrough-1)
 - [Scenario 3 - 2x Separate ReactJS Sites hosted in the S3 Bucket in dedicated directories and with Lambda@Edge Helper](#scenario-3---2x-separate-reactjs-sites-hosted-in-the-s3-bucket-in-dedicated-directories-and-with-lambdaedge-helper)
   - [Step 1 - Uploading the ReactJS site to S3](#step-1---uploading-the-reactjs-site-to-s3-2)
-  - [Step 2 - Deploying the CloudFront Distribution](#step-2---deploying-the-cloudfront-distribution-1)
-  - [Step 3 - Testing](#step-3---testing-1)
+  - [Step 2 - Deploying the Lambda Function](#step-2---deploying-the-lambda-function-1)
+  - [Step 3 - Updating the CloudFront Distribution](#step-3---updating-the-cloudfront-distribution-1)
+  - [Step 4 - Testing](#step-4---testing-1)
 - [Cleanup Post Testing](#cleanup-post-testing)
 
 # Introduction
@@ -543,7 +544,7 @@ And now we can deploy our new stack with the Lambda function:
 ```shell
 aws cloudformation create-stack \
 --stack-name RahmsDemoCloudFrontStack \
---template-body file://$PROJECT_DIR/aws_cloudformation/rahms-demo-single-site.json \
+--template-body file://$PROJECT_DIR/aws_cloudformation/rahms-demo-cloudfront.json \
 --tags \
 Key=Project,Value=$PROJECT_TAG \
 --profile personal-cloudformation-admin-user
@@ -731,16 +732,162 @@ The expected output (trimmed) is below. Look for the redirect:
 
 ## Step 1 - Uploading the ReactJS site to S3
 
-TO DO
+As with scenario 2, we reset back to the previous minimal default, but this time preparing also for `site2`:
 
-## Step 2 - Deploying the CloudFront Distribution
+```shell
+aws s3 rm s3://$WEBSITE_BUCKET_ID --recursive --profile personal-cloudformation-admin-user 
+aws s3 cp $PROJECT_DIR/other_files/index.html s3://$WEBSITE_BUCKET_ID --profile personal-cloudformation-admin-user 
+aws s3 cp $PROJECT_DIR/other_files/error.html s3://$WEBSITE_BUCKET_ID --profile personal-cloudformation-admin-user
+aws s3 cp $PROJECT_DIR/other_files/index.html s3://$WEBSITE_BUCKET_ID/site1/index.html --profile personal-cloudformation-admin-user 
+aws s3 cp $PROJECT_DIR/other_files/error.html s3://$WEBSITE_BUCKET_ID/site1/error.html --profile personal-cloudformation-admin-user
+aws s3 cp $PROJECT_DIR/other_files/index.html s3://$WEBSITE_BUCKET_ID/site2/index.html --profile personal-cloudformation-admin-user 
+aws s3 cp $PROJECT_DIR/other_files/error.html s3://$WEBSITE_BUCKET_ID/site2/error.html --profile personal-cloudformation-admin-user
+aws s3 ls s3://$WEBSITE_BUCKET_ID/ --recursive --profile personal-cloudformation-admin-user
+```
 
-TO DO
+The output from the last command should be something like the following:
 
-## Step 3 - Testing
+```shell
+xxxx-xx-xx xx:xx:xx        128 error.html
+xxxx-xx-xx xx:xx:xx        115 index.html
+xxxx-xx-xx xx:xx:xx        128 site1/error.html
+xxxx-xx-xx xx:xx:xx        115 site1/index.html
+xxxx-xx-xx xx:xx:xx        128 site2/error.html
+xxxx-xx-xx xx:xx:xx        115 site2/index.html
+```
+
+This project include a dedicated set of projects for the ReactJS multi-site testing, so they need now to be uploaded to S3:
+
+```shell
+aws s3 cp $PROJECT_DIR/multi_sites/site1/build/ s3://$WEBSITE_BUCKET_ID/site1/ --recursive --include "*" --profile personal-cloudformation-admin-user
+aws s3 cp $PROJECT_DIR/multi_sites/site2/build/ s3://$WEBSITE_BUCKET_ID/site2/ --recursive --include "*" --profile personal-cloudformation-admin-user
+```
+
+## Step 2 - Deploying the Lambda Function
+
+First we need to cleanup our previous experiments, and since there is a dependency between the CloudFront distribution and the Lambda function, we will first delete both stacks:
+
+**_Important_**: According to the [AWS Documentation](https://docs.amazonaws.cn/en_us/AmazonCloudFront/latest/DeveloperGuide/lambda-edge-delete-replicas.html), it can take several hours for the Lambda@Edge functions to be deleted after the CloudFront distribution is deleted. Consider following the instructions in the linked documentation page to manually delete the association first - although it may still take some time for you be able to delete the Lambda Stack (second command below). In my own experience, this takes around 2 hours. Perfect time for a bit of cycling while you wait.
+
+```shell
+aws cloudformation delete-stack --stack-name RahmsDemoCloudFrontStack --profile personal-cloudformation-admin-user
+aws cloudformation delete-stack --stack-name RahmsDemoLambdaStack --profile personal-cloudformation-admin-user
+```
+
+To deploy the Lambda function, run the following command:
+
+```shell
+aws cloudformation create-stack \
+--stack-name RahmsDemoLambdaStack \
+--template-body file://$PROJECT_DIR/aws_cloudformation/rahms-demo-multi-site-lambda-function.json \
+--parameters \
+ParameterKey=SourceBucketNameParam,ParameterValue=$S3_BUCKET_NAME \
+ParameterKey=ProjectTagParam,ParameterValue=$PROJECT_TAG \
+--tags \
+Key=Project,Value=$PROJECT_TAG \
+--capabilities CAPABILITY_NAMED_IAM \
+--profile personal-cloudformation-admin-user
+```
+
+Wait about 2 minutes (5 to be on the safe side), and then list your resources to check if they have all been created:
+
+```shell
+aws cloudformation describe-stack-resources --stack-name RahmsDemoLambdaStack --profile personal-cloudformation-admin-user
+```
+
+The output will look something like this:
+
+```json
+{
+    "StackResources": [
+        {
+            "StackName": "RahmsDemoLambdaStack",
+            "StackId": "arn:aws:cloudformation:us-east-1:xxxxxxxxxx:stack/RahmsDemoLambdaStack/5bbab2d0-7a95-11eb-8575-xxxxxxxxxx",
+            "LogicalResourceId": "RahmsDemoLambdaFunction",
+            "PhysicalResourceId": "RahmsDemoLambdaStack-RahmsDemoLambdaFunction-xxxxxxxxxx",
+            "ResourceType": "AWS::Lambda::Function",
+            "Timestamp": "xxxx-xx-xxTxx:xx:xx.xxxxxx+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "RahmsDemoLambdaStack",
+            "StackId": "arn:aws:cloudformation:us-east-1:xxxxxxxxxx:stack/RahmsDemoLambdaStack/5bbab2d0-7a95-11eb-8575-xxxxxxxxxx",
+            "LogicalResourceId": "RahmsDemoLambdaFunctionVersion",
+            "PhysicalResourceId": "arn:aws:lambda:us-east-1:xxxxxxxxxx:function:RahmsDemoLambdaStack-RahmsDemoLambdaFunction-xxxxxxxxxx:1",
+            "ResourceType": "AWS::Lambda::Version",
+            "Timestamp": "xxxx-xx-xxTxx:xx:xx.xxxxxx+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "RahmsDemoLambdaStack",
+            "StackId": "arn:aws:cloudformation:us-east-1:xxxxxxxxxx:stack/RahmsDemoLambdaStack/5bbab2d0-7a95-11eb-8575-xxxxxxxxxx",
+            "LogicalResourceId": "RahmsDemoLambdaRole",
+            "PhysicalResourceId": "role-lambda-rahms-demo-01",
+            "ResourceType": "AWS::IAM::Role",
+            "Timestamp": "xxxx-xx-xxTxx:xx:xx.xxxxxx+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        }
+    ]
+}
+```
+
+Update some of our variables:
+
+```shell
+export LAMBDA_AT_EDGE_ARN=`aws cloudformation describe-stack-resources --stack-name RahmsDemoLambdaStack --profile personal-cloudformation-admin-user | grep 'arn:aws:lambda:' | awk -F\" '{print $4 }'`
+
+export LAMBDA_FUNCTION_NAME=`aws cloudformation describe-stack-resources --stack-name RahmsDemoLambdaStack --profile personal-cloudformation-admin-user | grep PhysicalResourceId | grep RahmsDemoLambdaStack-RahmsDemoLambdaFunction | grep -v "arn:aws:lambda" | awk -F\" '{print $4 }'`
+```
+
+## Step 3 - Updating the CloudFront Distribution
+
+Deploy our new stack with the Lambda function:
+
+```shell
+aws cloudformation create-stack \
+--stack-name RahmsDemoCloudFrontStack \
+--template-body file://$PROJECT_DIR/aws_cloudformation/rahms-demo-cloudfront.json \
+--tags \
+Key=Project,Value=$PROJECT_TAG \
+--profile personal-cloudformation-admin-user
+```
+
+**_Important_**: You could in practice also created a change-set and just use the new CLoudFormation template. However, I opted to keep things clean. If you prefer working with change-sets, it should be perfectly fine.
+
+In this case, we also need to update some old environment variables:
+
+```shell
+export CLOUDFRONT_ID=`aws cloudformation describe-stack-resource --stack-name RahmsDemoCloudFrontStack --logical-resource-id RahmsDemoCloudFrontDistribution --profile personal-cloudformation-admin-user | grep PhysicalResourceId | awk -F\" '{print $4 }'`
+export SITE_URL=`aws cloudfront get-distribution --id $CLOUDFRONT_ID --profile personal-cloudformation-admin-user | grep DomainName | grep "cloudfront.net" | awk -F\" '{print $4 }'`
+```
+
+## Step 4 - Testing
 
 TO DO
 
 # Cleanup Post Testing
 
-TO DO
+**_Important_**: According to the [AWS Documentation](https://docs.amazonaws.cn/en_us/AmazonCloudFront/latest/DeveloperGuide/lambda-edge-delete-replicas.html), it can take several hours for the Lambda@Edge functions to be deleted after the CloudFront distribution is deleted. Consider following the instructions in the linked documentation page to manually delete the association first - although it may still take some time for you be able to delete the Lambda Stack (second command below).
+
+```shell
+aws cloudformation delete-stack --stack-name RahmsDemoCloudFrontStack --profile personal-cloudformation-admin-user
+```
+
+Several hours later...
+
+```shell
+aws cloudformation delete-stack --stack-name RahmsDemoLambdaStack --profile personal-cloudformation-admin-user
+aws cloudformation delete-stack --stack-name RahmsDemoS3WebsiteStack --profile personal-cloudformation-admin-user
+aws cloudformation delete-stack --stack-name RahmsDemoS3ArtifactStack --profile personal-cloudformation-admin-user
+```
+
+And that's it. All your AWS Resources have been deleted.

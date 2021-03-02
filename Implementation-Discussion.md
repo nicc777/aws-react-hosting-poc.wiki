@@ -10,6 +10,7 @@
   - [Hacky Solution Available At This Point](#hacky-solution-available-at-this-point)
 - [Scenario 2 Deep Dive](#scenario-2-deep-dive)
   - [Browser Testing](#browser-testing)
+  - [Concluding Remarks](#concluding-remarks)
 - [Scenario 3 Deep Dive](#scenario-3-deep-dive)
 - [Other Interesting Discoveries](#other-interesting-discoveries)
   - [CloudFront Cache Policy Challenge](#cloudfront-cache-policy-challenge)
@@ -174,6 +175,10 @@ Visiting the page also still works:
 ![home page](https://github.com/nicc777/aws-react-hosting-poc/raw/main/scenario_2_02.png)
 
 You can now copy this URL or bookmark it. Open another tab or browser window and go to it directly. This time you will not see the error page. The Lambda@Edge successfully converts the request in the desired redirects to the `index.html` page, but with the `target` query string appended in order to take you to the correct page (or more accurately, render the correct component).
+
+## Concluding Remarks
+
+Out of interest, although we still have an `index.html` and `error.html` in the S3 root directory, technically we will never be able to reach them via CloudFront. However, I would still recommend keeping them in order to still render some message in case something horribly goes wrong in the background. Consider something like a maintenance message.
 
 # Scenario 3 Deep Dive
 
