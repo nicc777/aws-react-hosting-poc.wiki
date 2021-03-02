@@ -9,6 +9,7 @@
   - [The challenge](#the-challenge)
   - [Hacky Solution Available At This Point](#hacky-solution-available-at-this-point)
 - [Scenario 2 Deep Dive](#scenario-2-deep-dive)
+  - [Browser Testing](#browser-testing)
 - [Scenario 3 Deep Dive](#scenario-3-deep-dive)
 - [Other Interesting Discoveries](#other-interesting-discoveries)
   - [CloudFront Cache Policy Challenge](#cloudfront-cache-policy-challenge)
@@ -130,7 +131,49 @@ So, if you update/edit the bookmark, that will now work properly as well.
 
 # Scenario 2 Deep Dive
 
-TO DO
+For this scenario, two changes from scenario 1 is made:
+
+1. The site is moved into a dedicated directory on S3
+2. The CLoudFront distribution will now add a `viewer request` Lambda@Edge function to process the request.
+
+The first change isn't required, strictly speaking, but it accomplishes two things:
+
+* Creates structure in our S3 bucket. For example, you could consider the scenario where you have an updated version of your site in a second directory and you could then update the Lambda function to serve the two versions of the site based on your preference - think about [canary testing](https://martinfowler.com/bliki/CanaryRelease.html) with some decision criteria, for example based on your organization's IP address for the QA team which will be routed to the new site.
+* It also sets us up for a multi-site hosting scenario (in the next section...)
+
+The functioning of the ReactJS site itself did not change, so everything discussed in scenario 1 is still valid.
+
+However, now a Lambda@Edge helper function is available to inspect the request and make some decisions.
+
+Referring to the Lambda source code in the file `aws_lambda/cloudfront_singlesite_react_path_fixer.py`, the following detailed walk through may help:
+
+_Lines 4 to 13_: A list of file extensions that is "whitelisted" - any request to a resource with any of these file extensions will be passed through. This is required to handle requests to the JavaScript, CSS and other resources required for the site to work - otherwise only the `index.html` file will ever be served. The logical test is implemented in lines 27 to 29 and is done as early as possible for quick return from the function.
+
+_Lines 16 to 20_: Configuring our sites. Only 1 site is available at the moment, but I think it's not hard to imagine how our last scenario will play out now... It will be as simple as adding more sites here. Since this is specifically for ReactJS sites, we only need to know the `home` page for each site.
+
+_Lines 23 and 24_: Extract specific information regarding the request. Refer to the online documentation for the [viewer request data structure](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/lambda-event-structure.html#example-viewer-request)
+
+_Lines 32 to 36_: Looking at the request, we try to determine the sub-directory requested. In many cases a request to the default site would be just a `/` (slash) character, and therefore the default of `site1` is set if the value cannot be determined. In the case of canary testing, you could consider to add decision logic at this stage based on several criteria.
+
+_Lines 39 to 40_: Just a simple check to see if the requested sub-directory is a known site. If not, force a value for the default site. This will prevent unintended `Not Found` errors.
+
+_Lines 43 to 46_: At this stage, if we see the request will lead to the home page, just pass it through by returning the original request. **_Important_**: This code will be refactored in a future version as there is a logic error here. The solution still works, but I'm not happy yet with this piece of code.
+
+_Lines 49 to 66_: If the code reaches this point, a redirect URL will be constructed to the home page based on the detected sub-directory or site.
+
+## Browser Testing
+
+Visiting the home page should now look like this in your browser:
+
+![home page](https://github.com/nicc777/aws-react-hosting-poc/raw/main/scenario_2_01.png)
+
+Using the browser's developer tools, you should be able to notice the redirect.
+
+Visiting the page also still works:
+
+![home page](https://github.com/nicc777/aws-react-hosting-poc/raw/main/scenario_2_02.png)
+
+You can now copy this URL or bookmark it. Open another tab or browser window and go to it directly. This time you will not see the error page. The Lambda@Edge successfully converts the request in the desired redirects to the `index.html` page, but with the `target` query string appended in order to take you to the correct page (or more accurately, render the correct component).
 
 # Scenario 3 Deep Dive
 
