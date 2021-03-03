@@ -243,6 +243,10 @@ There are already a number of references mentioned in the Wiki. This space I wil
 
 In order to suggest a resources, please open a [GitHub Issue](https://github.com/nicc777/aws-react-hosting-poc/issues) and I will consider it based on how relevant it is to the subject of this project.
 
-Current references:
+Current references for ReactJS:
 
 * None
+
+Other Rederences:
+
+* [Serverless Next.js Component](https://github.com/serverless-nextjs/serverless-next.js), contributed by [u/tphan](https://www.reddit.com/user/tphan/) (reddit). _A zero configuration Next.js 9.0 serverless component for AWS Lambda@Edge aiming for full feature parity._
